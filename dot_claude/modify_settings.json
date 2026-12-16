@@ -1,0 +1,85 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /*
+  Manages only the personal keys below. Everything else in settings.json stays
+  untouched: hooks and statusLine (written by Otty/Orca), autoMode,
+  skipDangerousModePermissionPrompt. This repo is public: no internal data here.
+  enabledPlugins and extraKnownMarketplaces are merged, so plugins that are only
+  installed locally are kept.
+*/ -}}
+{{- $managed := fromJson `
+{
+  "language": "German",
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "model": "opus",
+  "effortLevel": "xhigh",
+  "advisorModel": "fable",
+  "tui": "fullscreen",
+  "voice": {
+    "enabled": true,
+    "mode": "hold"
+  },
+  "voiceEnabled": true,
+  "enabledPlugins": {
+    "antigravity-bundle-web-designer@antigravity-awesome-skills": true,
+    "antigravity-bundle-web-wizard@antigravity-awesome-skills": true,
+    "claude-code-setup@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": true,
+    "claude-wordpress-skills@claude-wordpress-skills": true,
+    "commit-commands@claude-plugins-official": true,
+    "feature-dev@claude-plugins-official": true,
+    "gitlab@claude-plugins-official": true,
+    "php-lsp@claude-plugins-official": true,
+    "superpowers@claude-plugins-official": false,
+    "wordpress-agent-skills-9@cascade-code-general-misc-4": true,
+    "cc-plugin-you-should-know@builtin": true,
+    "phpstorm-plugin@phpstorm-marketplace": true
+  },
+  "extraKnownMarketplaces": {
+    "antigravity-awesome-skills": {
+      "source": {
+        "source": "github",
+        "repo": "sickn33/antigravity-awesome-skills"
+      }
+    },
+    "cascade-code-general-misc-4": {
+      "source": {
+        "source": "github",
+        "repo": "joshuarweaver/cascade-code-general-misc-4"
+      }
+    },
+    "claude-wordpress-skills": {
+      "source": {
+        "source": "github",
+        "repo": "elvismdev/claude-wordpress-skills"
+      }
+    },
+    "phpstorm-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "jetbrains/phpstorm-claude-marketplace"
+      }
+    }
+  }
+}
+` -}}
+{{- $input := .chezmoi.stdin | default "{}" -}}
+{{- $settings := fromJson $input -}}
+{{- $before := toJson $settings -}}
+{{- range $key, $value := $managed -}}
+{{-   if has $key (list "enabledPlugins" "extraKnownMarketplaces") -}}
+{{-     $merged := get $settings $key | default dict -}}
+{{-     range $k, $v := $value }}{{ $_ := set $merged $k $v }}{{ end -}}
+{{-     $_ := set $settings $key $merged -}}
+{{-   else -}}
+{{-     $_ := set $settings $key $value -}}
+{{-   end -}}
+{{- end -}}
+{{- /* Return the file unchanged if only formatting or key order would differ */ -}}
+{{- if eq $before (toJson $settings) -}}
+{{- $input -}}
+{{- else -}}
+{{- toPrettyJson $settings -}}
+{{- end -}}
